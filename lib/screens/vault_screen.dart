@@ -47,8 +47,11 @@ class _VaultScreenState extends State<VaultScreen> {
 
   Future<void> _save() => AppStore.I.saveScripts(_scripts);
 
-  Future<ScriptEntry> _createEntry(String name, String content,
-      {String tag = ''}) async {
+  Future<ScriptEntry> _createEntry(
+    String name,
+    String content, {
+    String tag = '',
+  }) async {
     final id = const Uuid().v4();
     final file = File('${_vaultDir!.path}/$id.py');
     await file.writeAsString(content);
@@ -68,11 +71,16 @@ class _VaultScreenState extends State<VaultScreen> {
 
   Future<void> _importFromFile() async {
     final res = await FilePicker.platform.pickFiles(
-        type: FileType.custom, allowedExtensions: ['py', 'sh', 'txt']);
+      type: FileType.custom,
+      allowedExtensions: ['py', 'sh', 'txt'],
+    );
     final f = res?.files.first;
     if (f?.path == null) return;
     final content = await File(f!.path!).readAsString();
-    final e = await _createEntry(f.name.replaceAll(RegExp(r'\.\w+$'), ''), content);
+    final e = await _createEntry(
+      f.name.replaceAll(RegExp(r'\.\w+$'), ''),
+      content,
+    );
     await _setActive(e, silent: true);
     _reload();
   }
@@ -86,26 +94,38 @@ class _VaultScreenState extends State<VaultScreen> {
       context: context,
       builder: (c) => AlertDialog(
         title: const Text('لصق نص سكربت'),
-        content: Column(mainAxisSize: MainAxisSize.min, children: [
-          TextField(
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            TextField(
               controller: nameCtrl,
-              decoration: const InputDecoration(labelText: 'الاسم')),
-          const SizedBox(height: 8),
-          SizedBox(
-            height: 200,
-            child: TextField(
-              controller: textCtrl,
-              maxLines: null,
-              expands: true,
-              style: const TextStyle(fontFamily: 'monospace', fontSize: 12),
-              decoration: const InputDecoration(
-                  labelText: 'نص السكربت', border: OutlineInputBorder()),
+              decoration: const InputDecoration(labelText: 'الاسم'),
             ),
-          ),
-        ]),
+            const SizedBox(height: 8),
+            SizedBox(
+              height: 200,
+              child: TextField(
+                controller: textCtrl,
+                maxLines: null,
+                expands: true,
+                style: const TextStyle(fontFamily: 'monospace', fontSize: 12),
+                decoration: const InputDecoration(
+                  labelText: 'نص السكربت',
+                  border: OutlineInputBorder(),
+                ),
+              ),
+            ),
+          ],
+        ),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(c, false), child: const Text('إلغاء')),
-          FilledButton(onPressed: () => Navigator.pop(c, true), child: const Text('حفظ')),
+          TextButton(
+            onPressed: () => Navigator.pop(c, false),
+            child: const Text('إلغاء'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(c, true),
+            child: const Text('حفظ'),
+          ),
         ],
       ),
     );
@@ -126,24 +146,35 @@ class _VaultScreenState extends State<VaultScreen> {
       builder: (c) => AlertDialog(
         title: const Text('تنزيل من رابط'),
         content: TextField(
-            controller: ctrl,
-            decoration: const InputDecoration(hintText: 'https://...')),
+          controller: ctrl,
+          decoration: const InputDecoration(hintText: 'https://...'),
+        ),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(c), child: const Text('إلغاء')),
+          TextButton(
+            onPressed: () => Navigator.pop(c),
+            child: const Text('إلغاء'),
+          ),
           FilledButton(
-              onPressed: () => Navigator.pop(c, ctrl.text.trim()),
-              child: const Text('تنزيل')),
+            onPressed: () => Navigator.pop(c, ctrl.text.trim()),
+            child: const Text('تنزيل'),
+          ),
         ],
       ),
     );
     if (url == null || !url.startsWith('http')) return;
     try {
-      final resp = await http.get(Uri.parse(url)).timeout(const Duration(seconds: 30));
+      final resp = await http
+          .get(Uri.parse(url))
+          .timeout(const Duration(seconds: 30));
       if (resp.statusCode == 200) {
-        final name = url.split('/').last.split('?').first;
+        final segments = url.split('/');
+        final lastSeg = segments.isNotEmpty ? segments.last : '';
+        final nameParts = lastSeg.split('?');
+        final name = nameParts.isNotEmpty ? nameParts.first : '';
         final e = await _createEntry(
-            name.isEmpty ? 'سكربت-${_scripts.length + 1}' : name,
-            utf8.decode(resp.bodyBytes));
+          name.isEmpty ? 'سكربت-${_scripts.length + 1}' : name,
+          utf8.decode(resp.bodyBytes),
+        );
         await _setActive(e, silent: true);
         _reload();
       } else {
@@ -152,8 +183,12 @@ class _VaultScreenState extends State<VaultScreen> {
     } catch (e) {
       await ErrorLogger.I.log('vault', 'download', '$e', url);
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-            content: Text('فشل التنزيل: $e'), behavior: SnackBarBehavior.floating));
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text('فشل التنزيل: $e'),
+            behavior: SnackBarBehavior.floating,
+          ),
+        );
       }
     }
   }
@@ -164,9 +199,12 @@ class _VaultScreenState extends State<VaultScreen> {
     }
     await _save();
     if (!silent && mounted) {
-      ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
           content: Text('الملف النشط: ${e.name}'),
-          behavior: SnackBarBehavior.floating));
+          behavior: SnackBarBehavior.floating,
+        ),
+      );
     }
     _reload();
   }
@@ -184,13 +222,30 @@ class _VaultScreenState extends State<VaultScreen> {
       context: context,
       builder: (c) => AlertDialog(
         title: const Text('إعادة تسمية'),
-        content: Column(mainAxisSize: MainAxisSize.min, children: [
-          TextField(controller: ctrl, decoration: const InputDecoration(labelText: 'الاسم')),
-          TextField(controller: tagCtrl, decoration: const InputDecoration(labelText: 'وسم (اختياري مثل v178)')),
-        ]),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            TextField(
+              controller: ctrl,
+              decoration: const InputDecoration(labelText: 'الاسم'),
+            ),
+            TextField(
+              controller: tagCtrl,
+              decoration: const InputDecoration(
+                labelText: 'وسم (اختياري مثل v178)',
+              ),
+            ),
+          ],
+        ),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(c, false), child: const Text('إلغاء')),
-          FilledButton(onPressed: () => Navigator.pop(c, true), child: const Text('حفظ')),
+          TextButton(
+            onPressed: () => Navigator.pop(c, false),
+            child: const Text('إلغاء'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(c, true),
+            child: const Text('حفظ'),
+          ),
         ],
       ),
     );
@@ -209,11 +264,15 @@ class _VaultScreenState extends State<VaultScreen> {
         title: const Text('حذف الملف؟'),
         content: Text(e.name),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(c, false), child: const Text('إلغاء')),
+          TextButton(
+            onPressed: () => Navigator.pop(c, false),
+            child: const Text('إلغاء'),
+          ),
           FilledButton(
-              style: FilledButton.styleFrom(backgroundColor: Colors.redAccent),
-              onPressed: () => Navigator.pop(c, true),
-              child: const Text('حذف')),
+            style: FilledButton.styleFrom(backgroundColor: Colors.redAccent),
+            onPressed: () => Navigator.pop(c, true),
+            child: const Text('حذف'),
+          ),
         ],
       ),
     );
@@ -237,9 +296,11 @@ class _VaultScreenState extends State<VaultScreen> {
 
   Future<void> _edit(ScriptEntry e) async {
     await Navigator.push(
-        context,
-        MaterialPageRoute(
-            builder: (_) => CodeEditorScreen(script: e, vaultDir: _vaultDir!)));
+      context,
+      MaterialPageRoute(
+        builder: (_) => CodeEditorScreen(script: e, vaultDir: _vaultDir!),
+      ),
+    );
     _reload();
   }
 
@@ -280,20 +341,27 @@ class _VaultScreenState extends State<VaultScreen> {
                       tooltip: 'تعيين نشطًا',
                       onPressed: () => _setActive(e),
                     ),
-                    title: Row(children: [
-                      Expanded(child: Text(e.name)),
-                      if (e.isActive) StatusChip.ok('نشط'),
-                      if (e.tag.isNotEmpty)
-                        Padding(
-                          padding: const EdgeInsets.only(right: 6),
-                          child: StatusChip(
-                              label: e.tag, color: Colors.blueAccent),
-                        ),
-                    ]),
+                    title: Row(
+                      children: [
+                        Expanded(child: Text(e.name)),
+                        if (e.isActive) StatusChip.ok('نشط'),
+                        if (e.tag.isNotEmpty)
+                          Padding(
+                            padding: const EdgeInsets.only(right: 6),
+                            child: StatusChip(
+                              label: e.tag,
+                              color: Colors.blueAccent,
+                            ),
+                          ),
+                      ],
+                    ),
                     subtitle: Text(
                       '$_fmtSize(e.size) • عُدّل ${DateTime.fromMillisecondsSinceEpoch(e.modifiedAt).toString().substring(0, 16)}'
                           .replaceFirst('_fmtSize(e.size)', _fmtSize(e.size)),
-                      style: const TextStyle(fontSize: 11, color: Colors.white54),
+                      style: const TextStyle(
+                        fontSize: 11,
+                        color: Colors.white54,
+                      ),
                     ),
                     trailing: PopupMenuButton<String>(
                       onSelected: (v) {
@@ -311,10 +379,19 @@ class _VaultScreenState extends State<VaultScreen> {
                         }
                       },
                       itemBuilder: (_) => const [
-                        PopupMenuItem(value: 'edit', child: Text('تحرير في المحرر')),
+                        PopupMenuItem(
+                          value: 'edit',
+                          child: Text('تحرير في المحرر'),
+                        ),
                         PopupMenuItem(value: 'dup', child: Text('تكرار')),
-                        PopupMenuItem(value: 'rename', child: Text('إعادة تسمية/وسم')),
-                        PopupMenuItem(value: 'share', child: Text('مشاركة النص')),
+                        PopupMenuItem(
+                          value: 'rename',
+                          child: Text('إعادة تسمية/وسم'),
+                        ),
+                        PopupMenuItem(
+                          value: 'share',
+                          child: Text('مشاركة النص'),
+                        ),
                         PopupMenuItem(value: 'delete', child: Text('حذف')),
                       ],
                     ),
@@ -326,28 +403,33 @@ class _VaultScreenState extends State<VaultScreen> {
       bottomNavigationBar: SafeArea(
         child: Padding(
           padding: const EdgeInsets.all(12),
-          child: Row(children: [
-            Expanded(
-              child: OutlinedButton.icon(
+          child: Row(
+            children: [
+              Expanded(
+                child: OutlinedButton.icon(
                   onPressed: _importFromFile,
                   icon: const Icon(Icons.file_open, size: 18),
-                  label: const Text('استيراد ملف')),
-            ),
-            const SizedBox(width: 8),
-            Expanded(
-              child: OutlinedButton.icon(
+                  label: const Text('استيراد ملف'),
+                ),
+              ),
+              const SizedBox(width: 8),
+              Expanded(
+                child: OutlinedButton.icon(
                   onPressed: _pasteText,
                   icon: const Icon(Icons.content_paste, size: 18),
-                  label: const Text('لصق نص')),
-            ),
-            const SizedBox(width: 8),
-            Expanded(
-              child: OutlinedButton.icon(
+                  label: const Text('لصق نص'),
+                ),
+              ),
+              const SizedBox(width: 8),
+              Expanded(
+                child: OutlinedButton.icon(
                   onPressed: _downloadFromUrl,
                   icon: const Icon(Icons.download, size: 18),
-                  label: const Text('من رابط')),
-            ),
-          ]),
+                  label: const Text('من رابط'),
+                ),
+              ),
+            ],
+          ),
         ),
       ),
     );

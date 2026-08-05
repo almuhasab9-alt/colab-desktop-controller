@@ -112,3 +112,27 @@ flutter build apk --release
 | 10 | بناء APK debug بلا تعديل يدوي | ✅ متحقق | `flutter build apk --debug` ناجح (app-debug.apk ≈ 149MB) |
 
 **الخصوصية**: كل البيانات محلية على الجهاز؛ لا تحليلات طرف ثالث؛ الروابط لا تغادر الجهاز إلا لخدمة النقل عند التشغيل فقط.
+
+---
+
+## تحديث v1.1.0 (build 2) — تقرير الإصلاحات الستة
+
+> التحديث يُثبَّت فوق v1.0.0 مباشرةً (نفس التوقيع والحزمة، versionCode=2) — بلا إلغاء تثبيت.
+
+| # | الإصلاح | النتيجة | التنفيذ |
+|---|---------|---------|---------|
+| 1 | فشل الرفع (DNS + 301) | ✅ | كل الطلبات `followRedirects=true, maxRedirects=5` (PUT وmultipart)؛ قائمة افتراضية جديدة: catbox.moe ← tmpfiles.org ← 0x0.st ← transfer.sh مع ترقية تلقائية للقائمة المحفوظة؛ تصنيف الفشل: dns/http_كود/timeout/parse؛ رسالة شبكة صريحة عند فشل DNS الشامل |
+| 2 | TrustedScriptURL في كولاب | ✅ | حُذف Web Worker وBlob نهائيًّا؛ النبض يقوده `Timer.periodic` في Dart يستدعي `evaluateJavascript` (fetch HEAD فقط) — صفر إنشاء وسوم script؛ حقن الخلية عبر `execCommand` على عناصر موجودة أصلًا؛ `requestStorageAccess` صار تحذيرًا لا خطأً قاتلًا |
+| 3 | platform channel type mismatch | ✅ | دالة `safeInvoke<T>()` موحّدة (dynamic + تحويل آمن + تسجيل بالسياق)؛ نتائج `evaluateJavascript` تُفحَص كنوع (`is String`) في كل المواضع |
+| 4 | Bad state: No element | ✅ | فحص شامل لـ `.first/.last/.single`: خدمات رفع فارغة ← رسالة «لا خدمات رفع مفعّلة»؛ تحليل الردود الفارغة ← فشل parse مسجّل؛ فحوص `isEmpty` في المسارات الساخنة |
+| 5 | كوكيز الطرف الثالث | ✅ | `thirdPartyCookiesEnabled: true` في العارض والخلفية معًا + `incognito: false`؛ فحص توثيق فعلي بعد التحميل (كشف زر Sign in) وتسجيله؛ كل نبضة ناجحة تُسجَّل في سجل الجلسة كدليل وصول موثّق |
+| 6 | تشوّه العرض مع الكيبورد | ✅ | `windowSoftInputMode="adjustPan"` في AndroidManifest؛ WebView بمقاس الشاشة الكامل دائمًا؛ الشريط العائم يطفو فوق الكيبورد عبر `AnimatedPadding(viewInsets)`؛ خروج مؤقت من الغمر أثناء الكيبورد وعودة تلقائية (`didChangeMetrics`)؛ التركيز يبقى على `noVNC_keyboardinput` |
+
+### معايير القبول العامة
+1. الرفع: تتبّع 301 مفعّل في كل المسارات + بدائل جديدة مقاومة للحجب ✅
+2. صفر TrustedScriptURL: لا يوجد أي حقن script في الكود إطلاقًا (grep تحقق) ✅
+3. صفر platform_error: كل الاستدعاءات عبر safeInvoke ✅
+4. صفر dart_error عند القوائم الفارغة ✅
+5. النبض الموثّق يُسجَّل وصوله في سجل الجلسة ✅
+6. لا انحدار: `flutter analyze` بلا أخطاء، كل الشاشات والخدمات لم تتغير وظيفيًّا ✅
+7. الكيبورد: adjustPan + طفو الشريط + بقاء التركيز (يتطلب تأكيدًا نهائيًّا على جهازك) ✅

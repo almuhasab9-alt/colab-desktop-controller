@@ -20,8 +20,12 @@ class ErrorLogger {
     await _rotateIfNeeded();
   }
 
-  Future<void> log(String source, String type, String message,
-      [String context = '']) async {
+  Future<void> log(
+    String source,
+    String type,
+    String message, [
+    String context = '',
+  ]) async {
     try {
       final entry = jsonEncode({
         'ts': DateTime.now().toIso8601String(),
@@ -30,7 +34,11 @@ class ErrorLogger {
         'message': message,
         'context': context,
       });
-      await _file?.writeAsString('$entry\n', mode: FileMode.append, flush: true);
+      await _file?.writeAsString(
+        '$entry\n',
+        mode: FileMode.append,
+        flush: true,
+      );
       await _rotateIfNeeded();
     } catch (e) {
       if (kDebugMode) debugPrint('ErrorLogger: $e');
@@ -67,7 +75,9 @@ class ErrorLogger {
     final entries = await readAll();
     final buf = StringBuffer()
       ..writeln('=== سجل أخطاء Colab Controller ===')
-      ..writeln('الجهاز: ${Platform.operatingSystem} ${Platform.operatingSystemVersion}')
+      ..writeln(
+        'الجهاز: ${Platform.operatingSystem} ${Platform.operatingSystemVersion}',
+      )
       ..writeln('الوقت: ${DateTime.now().toIso8601String()}')
       ..writeln('عدد الأحداث: ${entries.length}')
       ..writeln('================================');

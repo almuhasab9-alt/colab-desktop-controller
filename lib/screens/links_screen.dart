@@ -56,20 +56,26 @@ class _LinksScreenState extends State<LinksScreen> {
           decoration: const InputDecoration(hintText: 'مثال: جلسة الثلاثاء'),
         ),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(c), child: const Text('إلغاء')),
+          TextButton(
+            onPressed: () => Navigator.pop(c),
+            child: const Text('إلغاء'),
+          ),
           FilledButton(
-              onPressed: () => Navigator.pop(c, ctrl.text.trim()),
-              child: const Text('حفظ')),
+            onPressed: () => Navigator.pop(c, ctrl.text.trim()),
+            child: const Text('حفظ'),
+          ),
         ],
       ),
     );
     if (result == null || result.isEmpty) return;
-    _links.add(LinkEntry(
-      id: const Uuid().v4(),
-      name: result,
-      url: url.trim(),
-      addedAt: DateTime.now().millisecondsSinceEpoch,
-    ));
+    _links.add(
+      LinkEntry(
+        id: const Uuid().v4(),
+        name: result,
+        url: url.trim(),
+        addedAt: DateTime.now().millisecondsSinceEpoch,
+      ),
+    );
     await _save();
     _scanClipboard();
     _reload();
@@ -91,11 +97,15 @@ class _LinksScreenState extends State<LinksScreen> {
         title: const Text('حذف الرابط؟'),
         content: Text(e.name),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(c, false), child: const Text('إلغاء')),
+          TextButton(
+            onPressed: () => Navigator.pop(c, false),
+            child: const Text('إلغاء'),
+          ),
           FilledButton(
-              style: FilledButton.styleFrom(backgroundColor: Colors.redAccent),
-              onPressed: () => Navigator.pop(c, true),
-              child: const Text('حذف')),
+            style: FilledButton.styleFrom(backgroundColor: Colors.redAccent),
+            onPressed: () => Navigator.pop(c, true),
+            child: const Text('حذف'),
+          ),
         ],
       ),
     );
@@ -125,13 +135,18 @@ class _LinksScreenState extends State<LinksScreen> {
           controller: ctrl,
           maxLines: 3,
           decoration: const InputDecoration(
-              hintText: 'https://xyz.trycloudflare.com/...'),
+            hintText: 'https://xyz.trycloudflare.com/...',
+          ),
         ),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(c), child: const Text('إلغاء')),
+          TextButton(
+            onPressed: () => Navigator.pop(c),
+            child: const Text('إلغاء'),
+          ),
           FilledButton(
-              onPressed: () => Navigator.pop(c, ctrl.text.trim()),
-              child: const Text('التالي')),
+            onPressed: () => Navigator.pop(c, ctrl.text.trim()),
+            child: const Text('التالي'),
+          ),
         ],
       ),
     );
@@ -141,9 +156,12 @@ class _LinksScreenState extends State<LinksScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('روابط سطح المكتب'), actions: [
-        IconButton(icon: const Icon(Icons.add_link), onPressed: _pasteNew),
-      ]),
+      appBar: AppBar(
+        title: const Text('روابط سطح المكتب'),
+        actions: [
+          IconButton(icon: const Icon(Icons.add_link), onPressed: _pasteNew),
+        ],
+      ),
       body: ListView(
         padding: const EdgeInsets.all(12),
         children: [
@@ -151,10 +169,16 @@ class _LinksScreenState extends State<LinksScreen> {
             Card(
               color: Colors.teal.withValues(alpha: 0.12),
               child: ListTile(
-                leading: const Icon(Icons.content_paste_go, color: Colors.tealAccent),
+                leading: const Icon(
+                  Icons.content_paste_go,
+                  color: Colors.tealAccent,
+                ),
                 title: const Text('رابط مكتشف في الحافظة'),
-                subtitle: Text(_clipboardLink!,
-                    maxLines: 1, overflow: TextOverflow.ellipsis),
+                subtitle: Text(
+                  _clipboardLink!,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                ),
                 trailing: FilledButton(
                   onPressed: () => _addLink(_clipboardLink!),
                   child: const Text('استيراد'),
@@ -165,13 +189,18 @@ class _LinksScreenState extends State<LinksScreen> {
             const Padding(
               padding: EdgeInsets.all(40),
               child: Center(
-                  child: Text('لا روابط محفوظة بعد',
-                      style: TextStyle(color: Colors.white38))),
+                child: Text(
+                  'لا روابط محفوظة بعد',
+                  style: TextStyle(color: Colors.white38),
+                ),
+              ),
             ),
-          ..._links.map((e) => Card(
-                child: Padding(
-                  padding: const EdgeInsets.all(8),
-                  child: Column(children: [
+          ..._links.map(
+            (e) => Card(
+              child: Padding(
+                padding: const EdgeInsets.all(8),
+                child: Column(
+                  children: [
                     ListTile(
                       contentPadding: EdgeInsets.zero,
                       leading: IconButton(
@@ -179,46 +208,65 @@ class _LinksScreenState extends State<LinksScreen> {
                           e.isActive
                               ? Icons.radio_button_checked
                               : Icons.radio_button_off,
-                          color: e.isActive ? Colors.tealAccent : Colors.white38,
+                          color: e.isActive
+                              ? Colors.tealAccent
+                              : Colors.white38,
                         ),
                         tooltip: 'تعيين نشطًا',
                         onPressed: () => _setActive(e),
                       ),
                       title: Text(e.name),
-                      subtitle: Text(e.url,
-                          maxLines: 1, overflow: TextOverflow.ellipsis,
-                          style: const TextStyle(fontSize: 11)),
-                      trailing: Row(mainAxisSize: MainAxisSize.min, children: [
-                        if (e.isActive) StatusChip.ok('نشط'),
-                        IconButton(
-                            icon: const Icon(Icons.delete_outline, size: 20),
-                            onPressed: () => _delete(e)),
-                      ]),
-                    ),
-                    Row(children: [
-                      TextButton.icon(
-                        icon: _checking[e.id] == true
-                            ? const SizedBox(
-                                width: 14,
-                                height: 14,
-                                child: CircularProgressIndicator(strokeWidth: 2))
-                            : const Icon(Icons.network_check, size: 16),
-                        label: const Text('فحص الرابط'),
-                        onPressed: () => _check(e),
+                      subtitle: Text(
+                        e.url,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(fontSize: 11),
                       ),
-                      if (_checkResults[e.id] != null)
-                        Expanded(
-                          child: Text(_checkResults[e.id]!,
-                              style: TextStyle(
-                                  fontSize: 12,
-                                  color: _checkResults[e.id]!.startsWith('يعمل')
-                                      ? Colors.greenAccent
-                                      : Colors.orangeAccent)),
+                      trailing: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          if (e.isActive) StatusChip.ok('نشط'),
+                          IconButton(
+                            icon: const Icon(Icons.delete_outline, size: 20),
+                            onPressed: () => _delete(e),
+                          ),
+                        ],
+                      ),
+                    ),
+                    Row(
+                      children: [
+                        TextButton.icon(
+                          icon: _checking[e.id] == true
+                              ? const SizedBox(
+                                  width: 14,
+                                  height: 14,
+                                  child: CircularProgressIndicator(
+                                    strokeWidth: 2,
+                                  ),
+                                )
+                              : const Icon(Icons.network_check, size: 16),
+                          label: const Text('فحص الرابط'),
+                          onPressed: () => _check(e),
                         ),
-                    ]),
-                  ]),
+                        if (_checkResults[e.id] != null)
+                          Expanded(
+                            child: Text(
+                              _checkResults[e.id]!,
+                              style: TextStyle(
+                                fontSize: 12,
+                                color: _checkResults[e.id]!.startsWith('يعمل')
+                                    ? Colors.greenAccent
+                                    : Colors.orangeAccent,
+                              ),
+                            ),
+                          ),
+                      ],
+                    ),
+                  ],
                 ),
-              )),
+              ),
+            ),
+          ),
         ],
       ),
     );

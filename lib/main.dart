@@ -10,8 +10,12 @@ import 'services/keepalive_service.dart';
 void main() {
   // التقاط شامل بلا استثناء
   FlutterError.onError = (details) {
-    ErrorLogger.I.log('flutter', 'dart_error',
-        details.exceptionAsString(), details.stack?.toString() ?? '');
+    ErrorLogger.I.log(
+      'flutter',
+      'dart_error',
+      details.exceptionAsString(),
+      details.stack?.toString() ?? '',
+    );
     FlutterError.presentError(details);
   };
   PlatformDispatcher.instance.onError = (error, stack) {
@@ -43,7 +47,9 @@ Future<void> _initAsync() async {
     if (enabled) {
       final session = await store.activeSession;
       await KeepAliveService.restartIfEnabled(
-          enabled, session?.name ?? 'جلسة كولاب');
+        enabled,
+        session?.name ?? 'جلسة كولاب',
+      );
     }
   } catch (e, st) {
     if (kDebugMode) debugPrint('init error: $e');

@@ -49,17 +49,22 @@ class _SessionsScreenState extends State<SessionsScreen> {
 
   Future<void> _addSession(String url, [String? presetName]) async {
     final ctrl = TextEditingController(
-        text: presetName ?? 'جلسة-${_sessions.length + 1}');
+      text: presetName ?? 'جلسة-${_sessions.length + 1}',
+    );
     final name = await showDialog<String>(
       context: context,
       builder: (c) => AlertDialog(
         title: const Text('اسم الجلسة'),
         content: TextField(controller: ctrl, autofocus: true),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(c), child: const Text('إلغاء')),
+          TextButton(
+            onPressed: () => Navigator.pop(c),
+            child: const Text('إلغاء'),
+          ),
           FilledButton(
-              onPressed: () => Navigator.pop(c, ctrl.text.trim()),
-              child: const Text('حفظ')),
+            onPressed: () => Navigator.pop(c, ctrl.text.trim()),
+            child: const Text('حفظ'),
+          ),
         ],
       ),
     );
@@ -89,7 +94,11 @@ class _SessionsScreenState extends State<SessionsScreen> {
     }
     if (!silent && mounted) {
       ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('الجلسة النشطة: ${s.name}'), behavior: SnackBarBehavior.floating));
+        SnackBar(
+          content: Text('الجلسة النشطة: ${s.name}'),
+          behavior: SnackBarBehavior.floating,
+        ),
+      );
     }
     if (mounted) setState(() {});
   }
@@ -102,10 +111,14 @@ class _SessionsScreenState extends State<SessionsScreen> {
         title: const Text('إعادة تسمية'),
         content: TextField(controller: ctrl, autofocus: true),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(c), child: const Text('إلغاء')),
+          TextButton(
+            onPressed: () => Navigator.pop(c),
+            child: const Text('إلغاء'),
+          ),
           FilledButton(
-              onPressed: () => Navigator.pop(c, ctrl.text.trim()),
-              child: const Text('حفظ')),
+            onPressed: () => Navigator.pop(c, ctrl.text.trim()),
+            child: const Text('حفظ'),
+          ),
         ],
       ),
     );
@@ -123,11 +136,15 @@ class _SessionsScreenState extends State<SessionsScreen> {
         title: const Text('حذف الجلسة؟'),
         content: Text(s.name),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(c, false), child: const Text('إلغاء')),
+          TextButton(
+            onPressed: () => Navigator.pop(c, false),
+            child: const Text('إلغاء'),
+          ),
           FilledButton(
-              style: FilledButton.styleFrom(backgroundColor: Colors.redAccent),
-              onPressed: () => Navigator.pop(c, true),
-              child: const Text('حذف')),
+            style: FilledButton.styleFrom(backgroundColor: Colors.redAccent),
+            onPressed: () => Navigator.pop(c, true),
+            child: const Text('حذف'),
+          ),
         ],
       ),
     );
@@ -148,21 +165,30 @@ class _SessionsScreenState extends State<SessionsScreen> {
           controller: ctrl,
           maxLines: 3,
           decoration: const InputDecoration(
-              hintText: 'https://colab.research.google.com/drive/...'),
+            hintText: 'https://colab.research.google.com/drive/...',
+          ),
         ),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(c), child: const Text('إلغاء')),
+          TextButton(
+            onPressed: () => Navigator.pop(c),
+            child: const Text('إلغاء'),
+          ),
           FilledButton(
-              onPressed: () => Navigator.pop(c, ctrl.text.trim()),
-              child: const Text('التالي')),
+            onPressed: () => Navigator.pop(c, ctrl.text.trim()),
+            child: const Text('التالي'),
+          ),
         ],
       ),
     );
     if (url != null && url.contains('colab.research.google.com')) {
       _addSession(url);
     } else if (url != null && url.isNotEmpty) {
-      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
-          content: Text('الرابط ليس رابط دفتر كولاب'), behavior: SnackBarBehavior.floating));
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('الرابط ليس رابط دفتر كولاب'),
+          behavior: SnackBarBehavior.floating,
+        ),
+      );
     }
   }
 
@@ -171,7 +197,9 @@ class _SessionsScreenState extends State<SessionsScreen> {
     return Scaffold(
       appBar: AppBar(
         title: Text(widget.pickerMode ? 'اختر الجلسة' : 'جلسات كولاب'),
-        actions: [IconButton(icon: const Icon(Icons.add), onPressed: _pasteNew)],
+        actions: [
+          IconButton(icon: const Icon(Icons.add), onPressed: _pasteNew),
+        ],
       ),
       body: ReorderableListView(
         padding: const EdgeInsets.all(12),
@@ -179,29 +207,40 @@ class _SessionsScreenState extends State<SessionsScreen> {
             ? Card(
                 color: Colors.teal.withValues(alpha: 0.12),
                 child: ListTile(
-                  leading: const Icon(Icons.content_paste_go, color: Colors.tealAccent),
+                  leading: const Icon(
+                    Icons.content_paste_go,
+                    color: Colors.tealAccent,
+                  ),
                   title: const Text('دفتر كولاب مكتشف في الحافظة'),
-                  subtitle: Text(_clipboardNotebook!,
-                      maxLines: 1, overflow: TextOverflow.ellipsis),
+                  subtitle: Text(
+                    _clipboardNotebook!,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                  ),
                   trailing: FilledButton(
-                      onPressed: () => _addSession(_clipboardNotebook!),
-                      child: const Text('استيراد')),
+                    onPressed: () => _addSession(_clipboardNotebook!),
+                    child: const Text('استيراد'),
+                  ),
                 ),
               )
             : (widget.pickerMode
-                ? const Padding(
-                    padding: EdgeInsets.only(bottom: 8),
-                    child: Text(
+                  ? const Padding(
+                      padding: EdgeInsets.only(bottom: 8),
+                      child: Text(
                         'اختر جلسة قديمة أو أضف جلسة جديدة — لن يُنشأ دفتر جديد دون علمك',
-                        style: TextStyle(color: Colors.white54, fontSize: 12)),
-                  )
-                : null),
+                        style: TextStyle(color: Colors.white54, fontSize: 12),
+                      ),
+                    )
+                  : null),
         footer: _sessions.isEmpty
             ? const Padding(
                 padding: EdgeInsets.all(40),
                 child: Center(
-                    child: Text('لا جلسات محفوظة بعد',
-                        style: TextStyle(color: Colors.white38))),
+                  child: Text(
+                    'لا جلسات محفوظة بعد',
+                    style: TextStyle(color: Colors.white38),
+                  ),
+                ),
               )
             : null,
         onReorder: (oldI, newI) async {
@@ -229,13 +268,18 @@ class _SessionsScreenState extends State<SessionsScreen> {
                     }
                   },
                 ),
-                title: Row(children: [
-                  Expanded(child: Text(s.name)),
-                  if (s.id == _activeId) StatusChip.ok('نشطة'),
-                ]),
-                subtitle: Text(s.notebookUrl,
-                    maxLines: 1, overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(fontSize: 11)),
+                title: Row(
+                  children: [
+                    Expanded(child: Text(s.name)),
+                    if (s.id == _activeId) StatusChip.ok('نشطة'),
+                  ],
+                ),
+                subtitle: Text(
+                  s.notebookUrl,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(fontSize: 11),
+                ),
                 trailing: PopupMenuButton<String>(
                   onSelected: (v) {
                     if (v == 'rename') _rename(s);
@@ -248,8 +292,8 @@ class _SessionsScreenState extends State<SessionsScreen> {
                 ),
                 onTap: widget.pickerMode
                     ? () => _activate(s).then((_) {
-                          if (mounted) Navigator.pop(context, s);
-                        })
+                        if (mounted) Navigator.pop(context, s);
+                      })
                     : null,
               ),
             ),

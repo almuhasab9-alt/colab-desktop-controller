@@ -17,10 +17,14 @@ class KeepAliveTaskHandler extends TaskHandler {
     _beat++;
     FlutterForegroundTask.updateService(
       notificationTitle: 'سطح المكتب كولاب — الجلسة نشطة',
-      notificationText: 'نبض البقاء #$_beat — ${timestamp.hour}:${timestamp.minute.toString().padLeft(2, '0')}',
+      notificationText:
+          'نبض البقاء #$_beat — ${timestamp.hour}:${timestamp.minute.toString().padLeft(2, '0')}',
     );
     // أرسل نبضة إلى الواجهة لتحديث حالة الرصد
-    FlutterForegroundTask.sendDataToMain({'beat': _beat, 'ts': timestamp.millisecondsSinceEpoch});
+    FlutterForegroundTask.sendDataToMain({
+      'beat': _beat,
+      'ts': timestamp.millisecondsSinceEpoch,
+    });
   }
 
   @override

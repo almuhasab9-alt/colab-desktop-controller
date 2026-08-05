@@ -45,15 +45,26 @@ class FloatingToolbarState extends State<FloatingToolbar> {
             mainAxisSize: MainAxisSize.min,
             children: [
               // زر الطي/الفتح الرئيسي
-              _btn(_expanded ? Icons.close : Icons.build_circle, toggle,
-                  color: Colors.tealAccent),
+              _btn(
+                _expanded ? Icons.close : Icons.build_circle,
+                toggle,
+                color: Colors.tealAccent,
+              ),
               if (_expanded) ...[
                 const SizedBox(height: 6),
                 _btn(Icons.keyboard, widget.onKeyboard, tip: 'لوحة المفاتيح'),
-                _btn(Icons.content_paste, widget.onPaste, tip: 'لصق من الحافظة'),
+                _btn(
+                  Icons.content_paste,
+                  widget.onPaste,
+                  tip: 'لصق من الحافظة',
+                ),
                 _btn(Icons.exit_to_app, widget.onEsc, tip: 'Esc'),
                 _btn(Icons.keyboard_tab, widget.onTab, tip: 'Tab'),
-                _btn(Icons.warning_amber, widget.onCtrlAltDel, tip: 'Ctrl+Alt+Del'),
+                _btn(
+                  Icons.warning_amber,
+                  widget.onCtrlAltDel,
+                  tip: 'Ctrl+Alt+Del',
+                ),
                 _btn(Icons.fullscreen, widget.onFullscreen, tip: 'ملء الشاشة'),
                 _btn(Icons.refresh, widget.onReload, tip: 'إعادة تحميل'),
               ],
@@ -64,8 +75,12 @@ class FloatingToolbarState extends State<FloatingToolbar> {
     );
   }
 
-  Widget _btn(IconData icon, VoidCallback onTap,
-      {String? tip, Color color = Colors.white}) {
+  Widget _btn(
+    IconData icon,
+    VoidCallback onTap, {
+    String? tip,
+    Color color = Colors.white,
+  }) {
     return Padding(
       padding: const EdgeInsets.only(bottom: 6),
       child: Tooltip(
@@ -80,7 +95,9 @@ class FloatingToolbarState extends State<FloatingToolbar> {
               color: const Color(0xE6121A2A),
               shape: BoxShape.circle,
               border: Border.all(color: Colors.white24),
-              boxShadow: const [BoxShadow(blurRadius: 8, color: Colors.black54)],
+              boxShadow: const [
+                BoxShadow(blurRadius: 8, color: Colors.black54),
+              ],
             ),
             child: Icon(icon, color: color, size: 22),
           ),

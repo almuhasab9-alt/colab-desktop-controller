@@ -10,6 +10,7 @@ import '../services/app_store.dart';
 import '../services/colab_page_service.dart';
 import '../services/error_logger.dart';
 import '../services/keepalive_service.dart';
+import '../services/safe_invoke.dart';
 import '../services/uploader.dart';
 import '../widgets/floating_toolbar.dart';
 import '../widgets/status_chip.dart';
@@ -24,7 +25,8 @@ Future<void> initLocalNotifications() async {
   );
   await localNotifications
       .resolvePlatformSpecificImplementation<
-          AndroidFlutterLocalNotificationsPlugin>()
+        AndroidFlutterLocalNotificationsPlugin
+      >()
       ?.requestNotificationsPermission();
 }
 
@@ -110,12 +112,18 @@ class HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
         _failCount = 0;
       } else {
         _failCount++;
-        await ErrorLogger.I.log('monitor', 'link_down',
-            'فحص دوري: $status', url);
+        await ErrorLogger.I.log(
+          'monitor',
+          'link_down',
+          'فحص دوري: $status',
+          url,
+        );
         if (_failCount >= 3) {
           _failCount = 0;
-          await showDropNotification('الجلسة انقطعت',
-              'أعد تشغيلها من التطبيق — $status');
+          await showDropNotification(
+            'الجلسة انقطعت',
+            'أعد تشغيلها من التطبيق — $status',
+          );
           final vibrate = await AppStore.I.vibrateOnDrop;
           if (vibrate) HapticFeedback.vibrate();
           if (mounted) {
@@ -156,10 +164,16 @@ class HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
         _conn = ConnState.disconnected;
         _statusMsg = 'فشلت إعادة الاتصال — اضغط زر إعادة التحميل';
       });
-      await showDropNotification('انقطع اتصال سطح المكتب',
-          'فشلت 3 محاولات إعادة اتصال');
-      await ErrorLogger.I.log('vnc', 'reconnect_failed',
-          'فشلت 3 محاولات إعادة اتصال', _activeUrl ?? '');
+      await showDropNotification(
+        'انقطع اتصال سطح المكتب',
+        'فشلت 3 محاولات إعادة اتصال',
+      );
+      await ErrorLogger.I.log(
+        'vnc',
+        'reconnect_failed',
+        'فشلت 3 محاولات إعادة اتصال',
+        _activeUrl ?? '',
+      );
       return;
     }
     final delay = _retryDelays[_retryAttempt];
@@ -171,7 +185,8 @@ class HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     await Future.delayed(Duration(seconds: delay));
     if (!mounted || _activeUrl == null) return;
     await _web?.loadUrl(
-        urlRequest: URLRequest(url: WebUri(_normalizeUrl(_activeUrl!))));
+      urlRequest: URLRequest(url: WebUri(_normalizeUrl(_activeUrl!))),
+    );
   }
 
   /// لصق نص الحافظة في سطح المكتب عبر قناة JS
@@ -183,7 +198,8 @@ class HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
         _toast('الحافظة فارغة');
         return;
       }
-      final js = '''
+      final js =
+          '''
 (function(){
   var t = ${jsonEncode(text)};
   // جرّب noVNC clipboard API أولًا
@@ -208,7 +224,7 @@ class HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
 })();
 ''';
       final res = await _web?.evaluateJavascript(source: js);
-      if (res == 'none') {
+      if (jsResultToString(res) == 'none') {
         _toast('لم يُعثر على هدف للصق — المس سطح المكتب أولًا');
         await ErrorLogger.I.log('vnc', 'paste', 'فشل اللصق: لا هدف نشط');
       } else {
@@ -221,7 +237,9 @@ class HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
   }
 
   Future<void> _sendKey(String jsKey) async {
-    await _web?.evaluateJavascript(source: '''
+    await _web?.evaluateJavascript(
+      source:
+          '''
 (function(){
   var keys = $jsKey;
   for (const k of keys) {
@@ -229,7 +247,8 @@ class HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     document.dispatchEvent(new KeyboardEvent('keyup', k));
   }
 })();
-''');
+''',
+    );
   }
 
   void _toggleImmersive() {
@@ -239,24 +258,30 @@ class HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     );
   }
 
+  /// إصلاح 6هـ: التركيز يبقى على noVNC (لا requestFocus جديد على WebView)
   void _toggleKeyboard() {
-    _web?.evaluateJavascript(source: '''
+    _web?.evaluateJavascript(
+      source: '''
 (function(){
-  var el = document.querySelector('input, textarea');
-  if (el) { el.focus(); el.click(); }
+  var el = document.querySelector('#noVNC_keyboardinput') ||
+           document.querySelector('textarea') ||
+           document.querySelector('input');
+  if (el) { el.focus(); }
 })();
-''');
-    // طلب التركيز على WebView لفتح كيبورد النظام
-    SystemChannels.textInput.invokeMethod('TextInput.show');
+''',
+    );
+    safeInvoke<dynamic>(SystemChannels.textInput, 'TextInput.show');
   }
 
   void _toast(String msg) {
     if (!mounted) return;
-    ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-      content: Text(msg),
-      duration: const Duration(seconds: 2),
-      behavior: SnackBarBehavior.floating,
-    ));
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(msg),
+        duration: const Duration(seconds: 2),
+        behavior: SnackBarBehavior.floating,
+      ),
+    );
   }
 
   String get _elapsed {
@@ -289,117 +314,156 @@ class HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
             Container(
               color: const Color(0xFF121A2A),
               padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-              child: Row(children: [
-                _connChip,
-                const SizedBox(width: 8),
-                if (_sessionName.isNotEmpty)
-                  Expanded(
-                    child: Text('الجلسة: $_sessionName',
+              child: Row(
+                children: [
+                  _connChip,
+                  const SizedBox(width: 8),
+                  if (_sessionName.isNotEmpty)
+                    Expanded(
+                      child: Text(
+                        'الجلسة: $_sessionName',
                         overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(fontSize: 12, color: Colors.white70)),
-                  )
-                else
-                  const Spacer(),
-                Text(_elapsed,
+                        style: const TextStyle(
+                          fontSize: 12,
+                          color: Colors.white70,
+                        ),
+                      ),
+                    )
+                  else
+                    const Spacer(),
+                  Text(
+                    _elapsed,
                     style: const TextStyle(
-                        fontSize: 12,
-                        color: Colors.white70,
-                        fontFeatures: [])),
-                IconButton(
-                  icon: const Icon(Icons.ads_click, size: 20),
-                  tooltip: 'اللمس الدقيق',
-                  color: _precise ? Colors.tealAccent : Colors.white54,
-                  onPressed: () => setState(() => _precise = !_precise),
-                ),
-              ]),
+                      fontSize: 12,
+                      color: Colors.white70,
+                      fontFeatures: [],
+                    ),
+                  ),
+                  IconButton(
+                    icon: const Icon(Icons.ads_click, size: 20),
+                    tooltip: 'اللمس الدقيق',
+                    color: _precise ? Colors.tealAccent : Colors.white54,
+                    onPressed: () => setState(() => _precise = !_precise),
+                  ),
+                ],
+              ),
             ),
             if (_statusMsg.isNotEmpty && _conn != ConnState.connected)
               Container(
                 width: double.infinity,
                 color: Colors.orange.withValues(alpha: 0.12),
                 padding: const EdgeInsets.all(6),
-                child: Text(_statusMsg,
-                    textAlign: TextAlign.center,
-                    style: const TextStyle(fontSize: 12, color: Colors.orangeAccent)),
+                child: Text(
+                  _statusMsg,
+                  textAlign: TextAlign.center,
+                  style: const TextStyle(
+                    fontSize: 12,
+                    color: Colors.orangeAccent,
+                  ),
+                ),
               ),
             // العارض
             Expanded(
-              child: Stack(children: [
-                _activeUrl == null
-                    ? _emptyState()
-                    : InAppWebView(
-                        initialUrlRequest:
-                            URLRequest(url: WebUri(_normalizeUrl(_activeUrl!))),
-                        initialSettings: InAppWebViewSettings(
-                          javaScriptEnabled: true,
-                          domStorageEnabled: true,
-                          databaseEnabled: true,
-                          mediaPlaybackRequiresUserGesture: false,
-                          allowsInlineMediaPlayback: true,
-                          useWideViewPort: true,
-                          loadWithOverviewMode: true,
-                          builtInZoomControls: false,
-                          supportZoom: true,
-                          cacheMode: CacheMode.LOAD_DEFAULT,
-                          mixedContentMode:
-                              MixedContentMode.MIXED_CONTENT_COMPATIBILITY_MODE,
-                          thirdPartyCookiesEnabled: true,
-                          incognito: false,
-                          cacheEnabled: true,
-                        ),
-                        onWebViewCreated: (c) => _web = c,
-                        onLoadStop: (c, url) {
-                          setState(() {
-                            _conn = ConnState.connected;
-                            _statusMsg = '';
-                            _retryAttempt = 0;
-                          });
-                        },
-                        onReceivedError: (c, request, error) {
-                          if (request.isForMainFrame ?? true) {
-                            ErrorLogger.I.log('vnc', 'web_error',
-                                error.description, request.url.toString());
-                            _scheduleReconnect();
-                          }
-                        },
-                        onReceivedHttpError: (c, request, response) {
-                          if ((response.statusCode ?? 0) >= 400 &&
-                              (request.isForMainFrame ?? true)) {
-                            ErrorLogger.I.log('vnc', 'http_error',
+              child: Stack(
+                children: [
+                  _activeUrl == null
+                      ? _emptyState()
+                      : InAppWebView(
+                          initialUrlRequest: URLRequest(
+                            url: WebUri(_normalizeUrl(_activeUrl!)),
+                          ),
+                          initialSettings: InAppWebViewSettings(
+                            javaScriptEnabled: true,
+                            domStorageEnabled: true,
+                            databaseEnabled: true,
+                            mediaPlaybackRequiresUserGesture: false,
+                            allowsInlineMediaPlayback: true,
+                            useWideViewPort: true,
+                            loadWithOverviewMode: true,
+                            builtInZoomControls: false,
+                            supportZoom: true,
+                            cacheMode: CacheMode.LOAD_DEFAULT,
+                            mixedContentMode: MixedContentMode
+                                .MIXED_CONTENT_COMPATIBILITY_MODE,
+                            thirdPartyCookiesEnabled: true,
+                            incognito: false,
+                            cacheEnabled: true,
+                          ),
+                          onWebViewCreated: (c) => _web = c,
+                          onLoadStop: (c, url) {
+                            setState(() {
+                              _conn = ConnState.connected;
+                              _statusMsg = '';
+                              _retryAttempt = 0;
+                            });
+                          },
+                          onReceivedError: (c, request, error) {
+                            if (request.isForMainFrame ?? true) {
+                              ErrorLogger.I.log(
+                                'vnc',
+                                'web_error',
+                                error.description,
+                                request.url.toString(),
+                              );
+                              _scheduleReconnect();
+                            }
+                          },
+                          onReceivedHttpError: (c, request, response) {
+                            if ((response.statusCode ?? 0) >= 400 &&
+                                (request.isForMainFrame ?? true)) {
+                              ErrorLogger.I.log(
+                                'vnc',
+                                'http_error',
                                 'HTTP ${response.statusCode}',
-                                request.url.toString());
-                          }
-                        },
-                        onConsoleMessage: (c, msg) {
-                          if (msg.messageLevel == ConsoleMessageLevel.ERROR) {
-                            ErrorLogger.I.log(
-                                'vnc', 'console_error', msg.message);
-                          }
+                                request.url.toString(),
+                              );
+                            }
+                          },
+                          onConsoleMessage: (c, msg) {
+                            if (msg.messageLevel == ConsoleMessageLevel.ERROR) {
+                              ErrorLogger.I.log(
+                                'vnc',
+                                'console_error',
+                                msg.message,
+                              );
+                            }
+                          },
+                        ),
+                  // مؤشر اللمس الدقيق
+                  if (_precise && _activeUrl != null)
+                    IgnorePointer(
+                      child: Center(
+                        child: Icon(
+                          Icons.add,
+                          size: 28,
+                          color: Colors.tealAccent.withValues(alpha: 0.7),
+                        ),
+                      ),
+                    ),
+                  if (_activeUrl != null)
+                    // إصلاح 6ج: الشريط يطفو فوق الكيبورد تلقائيًّا
+                    AnimatedPadding(
+                      duration: const Duration(milliseconds: 150),
+                      padding: EdgeInsets.only(
+                        bottom: MediaQuery.of(context).viewInsets.bottom,
+                      ),
+                      child: FloatingToolbar(
+                        key: _toolbarKey,
+                        onKeyboard: _toggleKeyboard,
+                        onEsc: () => _sendKey('[{key:"Escape",keyCode:27}]'),
+                        onTab: () => _sendKey('[{key:"Tab",keyCode:9}]'),
+                        onCtrlAltDel: () => _sendKey(
+                          '[{key:"Control",keyCode:17},{key:"Alt",keyCode:18},{key:"Delete",keyCode:46}]',
+                        ),
+                        onPaste: _pasteIntoDesktop,
+                        onFullscreen: _toggleImmersive,
+                        onReload: () {
+                          if (_activeUrl != null) _loadUrl(_activeUrl!);
                         },
                       ),
-                // مؤشر اللمس الدقيق
-                if (_precise && _activeUrl != null)
-                  IgnorePointer(
-                    child: Center(
-                      child: Icon(Icons.add,
-                          size: 28, color: Colors.tealAccent.withValues(alpha: 0.7)),
                     ),
-                  ),
-                if (_activeUrl != null)
-                  FloatingToolbar(
-                    key: _toolbarKey,
-                    onKeyboard: _toggleKeyboard,
-                    onEsc: () => _sendKey('[{key:"Escape",keyCode:27}]'),
-                    onTab: () => _sendKey('[{key:"Tab",keyCode:9}]'),
-                    onCtrlAltDel: () => _sendKey(
-                        '[{key:"Control",keyCode:17},{key:"Alt",keyCode:18},{key:"Delete",keyCode:46}]'),
-                    onPaste: _pasteIntoDesktop,
-                    onFullscreen: _toggleImmersive,
-                    onReload: () {
-                      if (_activeUrl != null) _loadUrl(_activeUrl!);
-                    },
-                  ),
-              ]),
+                ],
+              ),
             ),
           ],
         ),
@@ -411,25 +475,47 @@ class HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     return Center(
       child: Padding(
         padding: const EdgeInsets.all(24),
-        child: Column(mainAxisSize: MainAxisSize.min, children: [
-          const Icon(Icons.desktop_windows_outlined,
-              size: 72, color: Colors.white24),
-          const SizedBox(height: 16),
-          const Text('لا يوجد رابط سطح مكتب نشط',
-              style: TextStyle(fontSize: 16, color: Colors.white70)),
-          const SizedBox(height: 8),
-          const Text(
-            'أضف رابط KasmVNC/noVNC من شاشة «الروابط»\nأو الصق رابط trycloudflare وسيُلتقط تلقائيًّا',
-            textAlign: TextAlign.center,
-            style: TextStyle(fontSize: 13, color: Colors.white38),
-          ),
-        ]),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            const Icon(
+              Icons.desktop_windows_outlined,
+              size: 72,
+              color: Colors.white24,
+            ),
+            const SizedBox(height: 16),
+            const Text(
+              'لا يوجد رابط سطح مكتب نشط',
+              style: TextStyle(fontSize: 16, color: Colors.white70),
+            ),
+            const SizedBox(height: 8),
+            const Text(
+              'أضف رابط KasmVNC/noVNC من شاشة «الروابط»\nأو الصق رابط trycloudflare وسيُلتقط تلقائيًّا',
+              textAlign: TextAlign.center,
+              style: TextStyle(fontSize: 13, color: Colors.white38),
+            ),
+          ],
+        ),
       ),
     );
   }
 
   /// واجهة عامة لتحميل رابط من شاشات أخرى
   void openLink(String url) => _loadUrl(url);
+
+  /// إصلاح 6د: مراقب واحد لـ WindowInsets — الخروج المؤقت من الغمر مع الكيبورد
+  @override
+  void didChangeMetrics() {
+    if (!mounted) return;
+    final bottom =
+        View.of(context).viewInsets.bottom / View.of(context).devicePixelRatio;
+    final keyboardOpen = bottom > 100;
+    if (keyboardOpen && _immersive) {
+      SystemChrome.setEnabledSystemUIMode(SystemUiMode.edgeToEdge);
+    } else if (!keyboardOpen && _immersive) {
+      SystemChrome.setEnabledSystemUIMode(SystemUiMode.immersiveSticky);
+    }
+  }
 
   @override
   void dispose() {

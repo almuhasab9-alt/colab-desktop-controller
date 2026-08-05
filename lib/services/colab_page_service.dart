@@ -1,28 +1,10 @@
-import 'dart:convert';
+import 'dart:async';
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter_inappwebview/flutter_inappwebview.dart';
 
 import 'app_store.dart';
 import 'error_logger.dart';
-
-/// نص نبض Web Worker (العمال لا يُخنقون في الخلفية)
-const String kHeartbeatWorkerJs = '''
-// نبض بقاء الجلسة — داخل Web Worker
-const PULSE_MS = 60000;
-const COLAB_HINTS = [
-  "/_/hi", "/tun/m/", "/"
-];
-async function pulse() {
-  for (const p of COLAB_HINTS) {
-    try { await fetch(p, {method: "HEAD", credentials: "include", cache: "no-store"}); }
-    catch (e) {}
-  }
-  self.postMessage({ts: Date.now(), ok: true});
-}
-setInterval(pulse, PULSE_MS);
-pulse();
-''';
 
 /// سجل مخرجات وحدة تحكم كولاب (آخر 500 سطر) — مشترك
 class ColabConsoleLog {
@@ -43,7 +25,9 @@ class ColabConsoleLog {
   }
 }
 
-/// صفحة كولاب الخلفية المخفية (Headless WebView) مع حقن نبض العامل
+/// صفحة كولاب الخلفية المخفية (Headless WebView)
+/// إصلاح 2: النبض يقوده Flutter عبر evaluateJavascript — لا Web Worker ولا
+/// إنشاء وسوم script إطلاقًا (تفادي حجب Trusted Types CSP في كولاب)
 class ColabPageService {
   ColabPageService._();
   static final ColabPageService I = ColabPageService._();
@@ -52,6 +36,19 @@ class ColabPageService {
   InAppWebViewController? _controller;
   bool running = false;
   String? currentUrl;
+  Timer? _heartbeatTimer;
+  int beatsSent = 0;
+  String lastBeatResult = 'لم يبدأ';
+
+  /// نص النبض — fetch خفيف فقط، بلا أي إسناد لبالوعة سكربت
+  static const String _pulseJs = '''
+(async()=>{
+  var ok = false;
+  try { await fetch('/_/hi',{method:'HEAD',credentials:'include',cache:'no-store'}); ok = true; } catch(e){}
+  try { await fetch(location.href,{method:'HEAD',credentials:'include',cache:'no-store'}); } catch(e){}
+  return ok ? 'pulse-ok' : 'pulse-partial';
+})()
+''';
 
   Future<void> start(String notebookUrl) async {
     if (running && currentUrl == notebookUrl) return;
@@ -64,51 +61,93 @@ class ColabPageService {
         domStorageEnabled: true,
         incognito: false,
         cacheEnabled: true,
+        // إصلاح 5أ: كوكيز الطرف الثالث للصفحة الخلفية
         thirdPartyCookiesEnabled: true,
       ),
-      onWebViewCreated: (c) => _controller = c,
+      onWebViewCreated: (c) {
+        _controller = c;
+      },
       onLoadStop: (c, url) async {
-        await _injectWorker();
+        // فحص التوثيق الفعلي (إصلاح 5ب): هل تظهر صفحة دخول؟
+        try {
+          final r = await c.evaluateJavascript(
+            source: '''
+(function(){
+  var t = document.body ? document.body.innerText.slice(0, 3000) : '';
+  return (t.indexOf('Sign in') >= 0 || t.indexOf('تسجيل الدخول') >= 0) ? 'unauthenticated' : 'authenticated';
+})()
+''',
+          );
+          if (r == 'unauthenticated') {
+            lastBeatResult =
+                'الصفحة غير موثّقة — سجّل الدخول من WebView الرئيسية';
+          }
+        } catch (_) {}
       },
       onConsoleMessage: (c, msg) {
-        final line = '[${msg.messageLevel}] ${msg.message}';
+        final text = msg.message;
+        // إصلاح 5ج: requestStorageAccess denied تحذير لا خطأ قاتل
+        if (text.contains('requestStorageAccess')) {
+          ColabConsoleLog.I.add('[WARN] $text');
+          ErrorLogger.I.log('colab_page', 'console_warn', text);
+          return;
+        }
+        final line = '[${msg.messageLevel}] $text';
         ColabConsoleLog.I.add(line);
         if (msg.messageLevel == ConsoleMessageLevel.ERROR) {
-          ErrorLogger.I.log('colab_page', 'console_error', msg.message);
+          ErrorLogger.I.log('colab_page', 'console_error', text);
         }
       },
       onReceivedError: (c, request, error) {
         if (request.isForMainFrame ?? true) {
-          ErrorLogger.I.log('colab_page', 'web_error',
-              error.description, request.url.toString());
+          ErrorLogger.I.log(
+            'colab_page',
+            'web_error',
+            error.description,
+            request.url.toString(),
+          );
         }
       },
     );
     await _headless!.run();
     running = true;
+    _startHeartbeat();
   }
 
-  Future<void> _injectWorker() async {
+  /// نبض يقوده Flutter كل الفترة المضبوطة (إصلاح 2ب)
+  void _startHeartbeat() {
+    _scheduleBeat();
+  }
+
+  Future<void> _scheduleBeat() async {
+    final interval = await AppStore.I.pulseInterval;
+    _heartbeatTimer?.cancel();
+    _heartbeatTimer = Timer.periodic(
+      Duration(seconds: interval),
+      (_) => _beat(),
+    );
+    _beat(); // نبضة فورية
+  }
+
+  Future<void> _beat() async {
     final c = _controller;
-    if (c == null) return;
+    if (c == null || !running) return;
     try {
-      final src = jsonEncode(kHeartbeatWorkerJs);
-      await c.evaluateJavascript(source: '''
-(function(){
-  try {
-    if (window.__colabKeepAlive) return 'already';
-    var blob = new Blob([$src], {type: "application/javascript"});
-    window.__colabKeepAlive = new Worker(URL.createObjectURL(blob));
-    return 'started';
-  } catch(e) { return 'err:' + e; }
-})();
-''');
+      final r = await c.evaluateJavascript(source: _pulseJs);
+      beatsSent++;
+      lastBeatResult = (r is String) ? r : 'pulse-sent';
+      if (r == 'pulse-ok') {
+        ColabConsoleLog.I.add('[PULSE] نبض موثّق وصل ✅ (#$beatsSent)');
+      }
     } catch (e) {
-      await ErrorLogger.I.log('colab_page', 'worker_inject', '$e');
+      lastBeatResult = 'فشل نبض: $e';
+      await ErrorLogger.I.log('colab_page', 'heartbeat', '$e');
     }
   }
 
   Future<void> stop() async {
+    _heartbeatTimer?.cancel();
+    _heartbeatTimer = null;
     try {
       await _headless?.dispose();
     } catch (_) {}
@@ -129,7 +168,8 @@ class CellComposer {
   }) {
     String? warning;
     if (!template.contains('{{SCRIPT_URL}}')) {
-      warning = 'تحذير: القالب لا يحوي {{SCRIPT_URL}} — لن يُدرج رابط الملف تلقائيًّا!';
+      warning =
+          'تحذير: القالب لا يحوي {{SCRIPT_URL}} — لن يُدرج رابط الملف تلقائيًّا!';
     }
     var out = template
         .replaceAll('{{SCRIPT_URL}}', scriptUrl)

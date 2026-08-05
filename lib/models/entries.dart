@@ -17,22 +17,22 @@ class LinkEntry {
   });
 
   Map<String, dynamic> toJson() => {
-        'id': id,
-        'name': name,
-        'url': url,
-        'addedAt': addedAt,
-        'lastUsedAt': lastUsedAt,
-        'isActive': isActive,
-      };
+    'id': id,
+    'name': name,
+    'url': url,
+    'addedAt': addedAt,
+    'lastUsedAt': lastUsedAt,
+    'isActive': isActive,
+  };
 
   factory LinkEntry.fromJson(Map<String, dynamic> j) => LinkEntry(
-        id: j['id'] as String,
-        name: j['name'] as String,
-        url: j['url'] as String,
-        addedAt: j['addedAt'] as int,
-        lastUsedAt: j['lastUsedAt'] as int?,
-        isActive: j['isActive'] as bool? ?? false,
-      );
+    id: j['id'] as String,
+    name: j['name'] as String,
+    url: j['url'] as String,
+    addedAt: j['addedAt'] as int,
+    lastUsedAt: j['lastUsedAt'] as int?,
+    isActive: j['isActive'] as bool? ?? false,
+  );
 }
 
 /// نموذج جلسة كولاب (دفتر ثابت)
@@ -52,20 +52,20 @@ class ColabSession {
   });
 
   Map<String, dynamic> toJson() => {
-        'id': id,
-        'name': name,
-        'notebookUrl': notebookUrl,
-        'lastUsedAt': lastUsedAt,
-        'desktopUrl': desktopUrl,
-      };
+    'id': id,
+    'name': name,
+    'notebookUrl': notebookUrl,
+    'lastUsedAt': lastUsedAt,
+    'desktopUrl': desktopUrl,
+  };
 
   factory ColabSession.fromJson(Map<String, dynamic> j) => ColabSession(
-        id: j['id'] as String,
-        name: j['name'] as String,
-        notebookUrl: j['notebookUrl'] as String,
-        lastUsedAt: j['lastUsedAt'] as int?,
-        desktopUrl: j['desktopUrl'] as String?,
-      );
+    id: j['id'] as String,
+    name: j['name'] as String,
+    notebookUrl: j['notebookUrl'] as String,
+    lastUsedAt: j['lastUsedAt'] as int?,
+    desktopUrl: j['desktopUrl'] as String?,
+  );
 }
 
 /// نموذج ملف تشغيل داخل الخزنة
@@ -91,26 +91,26 @@ class ScriptEntry {
   });
 
   Map<String, dynamic> toJson() => {
-        'id': id,
-        'name': name,
-        'path': path,
-        'tag': tag,
-        'size': size,
-        'addedAt': addedAt,
-        'modifiedAt': modifiedAt,
-        'isActive': isActive,
-      };
+    'id': id,
+    'name': name,
+    'path': path,
+    'tag': tag,
+    'size': size,
+    'addedAt': addedAt,
+    'modifiedAt': modifiedAt,
+    'isActive': isActive,
+  };
 
   factory ScriptEntry.fromJson(Map<String, dynamic> j) => ScriptEntry(
-        id: j['id'] as String,
-        name: j['name'] as String,
-        path: j['path'] as String,
-        tag: j['tag'] as String? ?? '',
-        size: j['size'] as int,
-        addedAt: j['addedAt'] as int,
-        modifiedAt: j['modifiedAt'] as int,
-        isActive: j['isActive'] as bool? ?? false,
-      );
+    id: j['id'] as String,
+    name: j['name'] as String,
+    path: j['path'] as String,
+    tag: j['tag'] as String? ?? '',
+    size: j['size'] as int,
+    addedAt: j['addedAt'] as int,
+    modifiedAt: j['modifiedAt'] as int,
+    isActive: j['isActive'] as bool? ?? false,
+  );
 }
 
 /// سجل تشغيل (آخر 10 روابط مولّدة)
@@ -130,18 +130,18 @@ class LaunchRecord {
   });
 
   Map<String, dynamic> toJson() => {
-        'id': id,
-        'scriptName': scriptName,
-        'scriptUrl': scriptUrl,
-        'sessionName': sessionName,
-        'ts': ts,
-      };
+    'id': id,
+    'scriptName': scriptName,
+    'scriptUrl': scriptUrl,
+    'sessionName': sessionName,
+    'ts': ts,
+  };
 
   factory LaunchRecord.fromJson(Map<String, dynamic> j) => LaunchRecord(
-        id: j['id'] as String,
-        scriptName: j['scriptName'] as String,
-        scriptUrl: j['scriptUrl'] as String,
-        sessionName: j['sessionName'] as String,
-        ts: j['ts'] as int,
-      );
+    id: j['id'] as String,
+    scriptName: j['scriptName'] as String,
+    scriptUrl: j['scriptUrl'] as String,
+    sessionName: j['sessionName'] as String,
+    ts: j['ts'] as int,
+  );
 }

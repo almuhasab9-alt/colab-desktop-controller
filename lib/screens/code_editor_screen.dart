@@ -90,8 +90,12 @@ class _CodeEditorScreenState extends State<CodeEditorScreen> {
     _original = text;
     setState(() => _dirty = false);
     if (mounted) {
-      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
-          content: Text('تم الحفظ ✅'), behavior: SnackBarBehavior.floating));
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('تم الحفظ ✅'),
+          behavior: SnackBarBehavior.floating,
+        ),
+      );
     }
   }
 
@@ -102,9 +106,12 @@ class _CodeEditorScreenState extends State<CodeEditorScreen> {
     _original = text;
     setState(() => _dirty = false);
     if (mounted) {
-      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
           content: Text('استُعيد القالب الافتراضي'),
-          behavior: SnackBarBehavior.floating));
+          behavior: SnackBarBehavior.floating,
+        ),
+      );
     }
   }
 
@@ -116,10 +123,16 @@ class _CodeEditorScreenState extends State<CodeEditorScreen> {
     final found = idx >= 0 ? idx : text.indexOf(q);
     if (found >= 0) {
       _controller.selection = TextSelection(
-          baseOffset: found, extentOffset: found + q.length);
+        baseOffset: found,
+        extentOffset: found + q.length,
+      );
     } else {
-      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
-          content: Text('غير موجود'), behavior: SnackBarBehavior.floating));
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('غير موجود'),
+          behavior: SnackBarBehavior.floating,
+        ),
+      );
     }
   }
 
@@ -130,50 +143,63 @@ class _CodeEditorScreenState extends State<CodeEditorScreen> {
     }
     return Scaffold(
       appBar: AppBar(
-        title: Text(widget.isTemplate
-            ? 'مؤلّف خلية كولاب'
-            : 'تحرير: ${widget.script!.name}'),
+        title: Text(
+          widget.isTemplate
+              ? 'مؤلّف خلية كولاب'
+              : 'تحرير: ${widget.script!.name}',
+        ),
         actions: [
           IconButton(
-              icon: const Icon(Icons.search),
-              onPressed: () => setState(() => _searching = !_searching)),
+            icon: const Icon(Icons.search),
+            onPressed: () => setState(() => _searching = !_searching),
+          ),
           IconButton(
-              icon: const Icon(Icons.undo),
-              onPressed: () => _controller.historyController.undo()),
+            icon: const Icon(Icons.undo),
+            onPressed: () => _controller.historyController.undo(),
+          ),
           IconButton(
-              icon: const Icon(Icons.redo),
-              onPressed: () => _controller.historyController.redo()),
+            icon: const Icon(Icons.redo),
+            onPressed: () => _controller.historyController.redo(),
+          ),
           if (widget.isTemplate)
             IconButton(
-                icon: const Icon(Icons.restore),
-                tooltip: 'استعادة القالب الافتراضي',
-                onPressed: _restoreTemplate),
+              icon: const Icon(Icons.restore),
+              tooltip: 'استعادة القالب الافتراضي',
+              onPressed: _restoreTemplate,
+            ),
           IconButton(
-              icon: Icon(Icons.save,
-                  color: _dirty ? Colors.tealAccent : Colors.white54),
-              onPressed: _saveToFile),
+            icon: Icon(
+              Icons.save,
+              color: _dirty ? Colors.tealAccent : Colors.white54,
+            ),
+            onPressed: _saveToFile,
+          ),
         ],
         bottom: _searching
             ? PreferredSize(
                 preferredSize: const Size.fromHeight(48),
                 child: Padding(
                   padding: const EdgeInsets.all(6),
-                  child: Row(children: [
-                    Expanded(
-                      child: TextField(
-                        controller: _searchCtrl,
-                        autofocus: true,
-                        decoration: const InputDecoration(
+                  child: Row(
+                    children: [
+                      Expanded(
+                        child: TextField(
+                          controller: _searchCtrl,
+                          autofocus: true,
+                          decoration: const InputDecoration(
                             hintText: 'بحث...',
                             isDense: true,
-                            border: OutlineInputBorder()),
-                        onSubmitted: (_) => _search(),
+                            border: OutlineInputBorder(),
+                          ),
+                          onSubmitted: (_) => _search(),
+                        ),
                       ),
-                    ),
-                    IconButton(
+                      IconButton(
                         icon: const Icon(Icons.keyboard_arrow_down),
-                        onPressed: _search),
-                  ]),
+                        onPressed: _search,
+                      ),
+                    ],
+                  ),
                 ),
               )
             : null,
